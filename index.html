@@ -50,13 +50,24 @@
   <style>
     /* Full-page override untuk Blogger/Embed */
     html, body {
-      margin: 0;
-      padding: 0;
-      background-color: #FFFFFF;
+      margin: 0 !important;
+      padding: 0 !important;
+      background-color: #FFFFFF !important;
       color: #102A24;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
       overflow-x: hidden;
+    }
+
+    /* Overlay layar penuh agar menutupi seluruh elemen bawaan Blogger */
+    #viva-blogger-root {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background-color: #FFFFFF;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
     }
 
     /* Glassmorphism utility */
@@ -86,16 +97,16 @@
 
     /* Mobile bottom padding so content isn't covered by floating nav */
     @media (max-width: 768px) {
-      body { padding-bottom: 84px; }
+      #viva-blogger-root { padding-bottom: 84px; }
     }
   </style>
 </head>
 <body class="bg-white text-brand-heading antialiased">
+  <!-- ROOT FULL PAGE BLOGGER -->
+  <div id="viva-blogger-root">
 
   <!-- TOAST NOTIFICATION (Pengganti alert()) -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[999] flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- ANNOUNCEMENT BAR -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100001] flex flex-col gap-2 pointer-events-none"></div>
   <div id="announcement-bar" class="bg-brand text-white text-xs font-medium py-2 px-4 text-center tracking-wide">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
       <span id="announcement-text">Gratis Ongkir Min. Rp150.000 &bull; Garansi Pengembalian 30 Hari &bull; Order Cepat via WhatsApp</span>
@@ -315,12 +326,14 @@
   </div>
 
   <!-- MODAL CONTAINER (For Admin Add/Edit Product) -->
-  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div id="modal-overlay" class="fixed inset-0 z-[100000] hidden items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="app.closeModal()"></div>
     <div id="modal-content" class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 fade-in">
       <!-- Dynamic Modal Form -->
     </div>
   </div>
+
+  </div> <!-- END #viva-blogger-root -->
 
   <!-- MAIN APPLICATION SCRIPT (ES MODULE + FIREBASE + STRICT DUAL MODE) -->
   <script type="module">
@@ -329,7 +342,7 @@
 
     // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
-      apiKey: "AIzaSyAiUuxrKUR1SXNN-UPTsiRLbVRZrBSFDp4",
+     apiKey: "AIzaSyAiUuxrKUR1SXNN-UPTsiRLbVRZrBSFDp4",
   authDomain: "tokoonline-f0e3d.firebaseapp.com",
   projectId: "tokoonline-f0e3d",
   storageBucket: "tokoonline-f0e3d.firebasestorage.app",
@@ -792,6 +805,7 @@
 
       const tabs = [
         { id: 'products', label: 'Produk', icon: 'package' },
+        { id: 'categories', label: 'Kategori', icon: 'layout-grid' },
         { id: 'orders', label: 'Pesanan WA', icon: 'shopping-bag' },
         { id: 'settings', label: 'Pengaturan WA', icon: 'settings' }
       ];
@@ -824,6 +838,39 @@
                   `).join('')}
                 </tbody>
               </table>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTab === 'categories') {
+        tabContent = `
+          <div class="space-y-4 max-w-2xl">
+            <h3 class="font-bold text-lg">Kelola Kategori (${state.categories.length})</h3>
+            <form onsubmit="app.saveCategory(event)" class="bg-white p-4 rounded-2xl border border-brand-border flex flex-col sm:flex-row gap-3">
+              <input id="cat-name" type="text" required placeholder="Nama Kategori (mis: Fashion, Elektronik)" class="flex-1 px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              <select id="cat-icon" class="px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand bg-white">
+                <option value="tag">Tag (Umum)</option>
+                <option value="shirt">Baju / Fashion</option>
+                <option value="headphones">Elektronik</option>
+                <option value="home">Rumah &amp; Living</option>
+                <option value="sparkles">Kecantikan</option>
+                <option value="utensils">Makanan / Minuman</option>
+              </select>
+              <button type="submit" class="bg-brand text-white text-xs font-semibold px-5 py-2.5 rounded-full hover:bg-brand-dark transition shrink-0">
+                + Tambah
+              </button>
+            </form>
+            <div class="bg-white rounded-2xl border border-brand-border divide-y divide-brand-border">
+              ${state.categories.length ? state.categories.map(c => `
+                <div class="p-3.5 flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center border border-brand-border" style="background-color: ${escapeHtml(c.bgColor || '#F3EFE6')}">
+                      <i data-lucide="${escapeHtml(c.icon || 'tag')}" class="w-4 h-4 text-brand"></i>
+                    </div>
+                    <span class="text-sm font-semibold text-brand-heading">${escapeHtml(c.name)}</span>
+                  </div>
+                  <button onclick="app.deleteCategory('${c.id}')" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                </div>
+              `).join('') : '<p class="p-6 text-center text-sm text-brand-muted">Belum ada kategori. Silakan tambahkan di atas.</p>'}
             </div>
           </div>
         `;
@@ -1141,30 +1188,102 @@
       openProductModal() {
         const modal = document.getElementById('modal-overlay');
         const content = document.getElementById('modal-content');
+        const catOptions = state.categories.length
+          ? `<option value="">-- Pilih Kategori --</option>` + state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')
+          : `<option value="">Umum (Belum ada kategori)</option>`;
+
         content.innerHTML = `
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-serif text-xl font-bold">Tambah Produk Baru</h3>
             <button onclick="app.closeModal()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
           </div>
           <form onsubmit="app.saveProduct(event)" class="space-y-3">
-            <input id="p-name" required placeholder="Nama Produk" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
-            <div class="grid grid-cols-2 gap-3">
-              <input id="p-price" type="number" required placeholder="Harga Promo (Rp)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
-              <input id="p-orig" type="number" placeholder="Harga Coret (Rp)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            <div>
+              <label class="block text-xs font-semibold text-brand-body mb-1">Nama Produk</label>
+              <input id="p-name" required placeholder="Contoh: Baju Polos Katun" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <input id="p-stock" type="number" required value="10" placeholder="Stok" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
-              <select id="p-cat" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm">
-                ${state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
-              </select>
+              <div>
+                <label class="block text-xs font-semibold text-brand-body mb-1">Harga Promo (Rp)</label>
+                <input id="p-price" type="number" required placeholder="39000" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-body mb-1">Harga Coret (Rp)</label>
+                <input id="p-orig" type="number" placeholder="50000" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              </div>
             </div>
-            <input id="p-img" type="url" required placeholder="URL Gambar Produk (https://...)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
-            <button type="submit" class="w-full bg-brand text-white font-semibold py-2.5 rounded-full hover:bg-brand-dark">Simpan Produk</button>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-brand-body mb-1">Stok</label>
+                <input id="p-stock" type="number" required value="10" placeholder="10" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-brand-body mb-1">Kategori</label>
+                <select id="p-cat" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand bg-white">
+                  ${catOptions}
+                </select>
+              </div>
+            </div>
+
+            <!-- Upload Foto Produk (Kompresi Otomatis) -->
+            <div class="space-y-2">
+              <label class="block text-xs font-semibold text-brand-body">Foto Produk (Upload dari HP / Laptop)</label>
+              <label for="p-img-file" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-brand-border rounded-xl cursor-pointer bg-brand-cream/30 hover:bg-brand-cream/60 transition overflow-hidden relative">
+                <div id="p-img-placeholder" class="flex flex-col items-center justify-center text-brand-muted text-xs gap-1.5">
+                  <i data-lucide="image-plus" class="w-6 h-6 text-brand"></i>
+                  <span>Klik untuk pilih foto produk</span>
+                  <span class="text-[10px]">JPG, PNG, WEBP (Otomatis dikompres)</span>
+                </div>
+                <img id="p-img-preview" class="hidden w-full h-full object-cover" alt="Preview Produk" />
+                <input id="p-img-file" type="file" accept="image/*" class="hidden" onchange="app.handleImageUpload(event)" />
+              </label>
+              <input id="p-img-data" type="hidden" />
+              <input id="p-img" type="url" placeholder="Atau tempel URL gambar (opsional jika sudah upload)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-xs focus:outline-none focus:border-brand" />
+            </div>
+
+            <button type="submit" class="w-full bg-brand text-white font-semibold py-2.5 rounded-full hover:bg-brand-dark transition">Simpan Produk</button>
           </form>
         `;
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         if (window.lucide) lucide.createIcons();
+      },
+      handleImageUpload(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            // Kompres gambar agar ukuran ringan untuk Firestore (< 1MB limit)
+            const canvas = document.createElement('canvas');
+            const maxDim = 800;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+            document.getElementById('p-img-data').value = dataUrl;
+            const preview = document.getElementById('p-img-preview');
+            preview.src = dataUrl;
+            preview.classList.remove('hidden');
+            document.getElementById('p-img-placeholder').classList.add('hidden');
+            showToast('Foto berhasil dipilih & dikompres.');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
       },
       closeModal() {
         const modal = document.getElementById('modal-overlay');
@@ -1173,6 +1292,10 @@
       },
       async saveProduct(e) {
         e.preventDefault();
+        const uploadedData = document.getElementById('p-img-data').value.trim();
+        const urlInput = document.getElementById('p-img').value.trim();
+        const finalImage = uploadedData || urlInput || 'https://placehold.co/400x400?text=Produk';
+
         const price = Number(document.getElementById('p-price').value);
         const originalPrice = Number(document.getElementById('p-orig').value || price);
         const discountPercent = originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
@@ -1183,7 +1306,7 @@
           discountPercent,
           stock: Number(document.getElementById('p-stock').value),
           categoryId: document.getElementById('p-cat').value || '',
-          imageUrl: document.getElementById('p-img').value.trim(),
+          imageUrl: finalImage,
           rating: 5.0,
           reviewCount: 0,
           createdAt: new Date().toISOString()
@@ -1207,6 +1330,33 @@
           state.products = state.products.filter(p => p.id !== id);
         }
         showToast('Produk dihapus.', 'info');
+        render();
+      },
+      async saveCategory(e) {
+        e.preventDefault();
+        const name = document.getElementById('cat-name').value.trim();
+        const icon = document.getElementById('cat-icon').value;
+        const pastelColors = ['#EBF4F6', '#FCEEE9', '#F3EFE6', '#E9F2EC', '#F4EEF8'];
+        const bgColor = pastelColors[state.categories.length % pastelColors.length];
+        const newCat = { name, icon, bgColor, order: state.categories.length + 1 };
+
+        if (IS_PREVIEW) {
+          state.categories.push({ id: 'cat-' + Date.now(), ...newCat });
+        } else if (db) {
+          const ref = await addDoc(collection(db, 'categories'), newCat);
+          state.categories.push({ id: ref.id, ...newCat });
+        }
+        showToast('Kategori ditambahkan!');
+        render();
+      },
+      async deleteCategory(id) {
+        if (IS_PREVIEW) {
+          state.categories = state.categories.filter(c => c.id !== id);
+        } else if (db) {
+          await deleteDoc(doc(db, 'categories', id));
+          state.categories = state.categories.filter(c => c.id !== id);
+        }
+        showToast('Kategori dihapus.', 'info');
         render();
       },
       async updateOrderStatus(id, status) {
