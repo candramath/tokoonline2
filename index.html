@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ViVA Store - Toko Online Modern</title>
+  <meta name="theme-color" content="#0F382E" />
+  <meta name="description" content="Toko online modern dengan keranjang belanja terintegrasi WhatsApp dan Firebase." />
+
+  <!-- PWA Manifest via Data URI (1 File Mandate) -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22ViVA%20Store%22%2C%22short_name%22%3A%22ViVA%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FFFFFF%22%2C%22theme_color%22%3A%22%230F382E%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgcng9JzI0JyBmaWxsPScjMEYzODJFJy8%2BPHRleHQgeD0nNTAlJyB5PSc1OCUnIGZvbnQtZmFtaWx5PSdzZXJpZicgZm9udC1zaXplPSc0NCcgZm9udC13ZWlnaHQ9J2JvbGQnIGZpbGw9JyNGRkZGRkYnIHRleHQtYW5jaG9yPSdtaWRkbGUnPlY8L3RleHQ%2BPC9zdmc%2B%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#0F382E',
+              dark: '#0A261F',
+              sage: '#D9E2C3',
+              cream: '#F3EFE6',
+              coral: '#E06D53',
+              gold: '#F2B84B',
+              heading: '#102A24',
+              body: '#4A5552',
+              muted: '#7E8A86',
+              border: '#E5E7E4',
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Full-page override untuk Blogger/Embed */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FFFFFF;
+      color: #102A24;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Hide scrollbar cleanly for horizontal strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth transitions */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile bottom padding so content isn't covered by floating nav */
+    @media (max-width: 768px) {
+      body { padding-bottom: 84px; }
+    }
+  </style>
+</head>
+<body class="bg-white text-brand-heading antialiased">
+
+  <!-- TOAST NOTIFICATION (Pengganti alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[999] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ANNOUNCEMENT BAR -->
+  <div id="announcement-bar" class="bg-brand text-white text-xs font-medium py-2 px-4 text-center tracking-wide">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+      <span id="announcement-text">Gratis Ongkir Min. Rp150.000 &bull; Garansi Pengembalian 30 Hari &bull; Order Cepat via WhatsApp</span>
+    </div>
+  </div>
+
+  <!-- PREVIEW MODE BANNER (HANYA TAMPIL JIKA IS_PREVIEW === true) -->
+  <div id="preview-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 text-xs py-1.5 px-4 text-center font-medium">
+    <span>Mode Preview Aktif (Data Dummy In-Memory). Ubah <code class="bg-amber-100 px-1.5 py-0.5 rounded">IS_PREVIEW = false</code> untuk koneksi Firebase produksi.</span>
+  </div>
+
+  <!-- MAIN HEADER (DESKTOP & MOBILE) -->
+  <header class="sticky top-0 z-40 glass border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 md:h-20 gap-4">
+        
+        <!-- Logo -->
+        <button onclick="app.navigate('home')" class="flex items-center gap-2.5 text-left shrink-0 focus:outline-none">
+          <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-brand flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div id="header-store-name" class="font-serif font-bold text-xl md:text-2xl leading-none tracking-tight text-brand">ViVA</div>
+            <div class="text-[9px] md:text-[10px] tracking-[0.18em] text-brand-muted font-semibold mt-0.5">LIVE BETTER</div>
+          </div>
+        </button>
+
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden md:flex flex-1 max-w-xl relative">
+          <input
+            id="search-input-desktop"
+            type="text"
+            placeholder="Cari produk, kategori, atau kebutuhan Anda..."
+            oninput="app.handleSearch(this.value)"
+            class="w-full h-11 pl-5 pr-12 rounded-full border border-brand-border bg-white/90 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/10 transition"
+          />
+          <button onclick="app.navigate('catalog')" class="absolute right-1.5 top-1.5 w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark transition">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Action Icons -->
+        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+          <button onclick="app.navigate('account')" class="hidden sm:flex flex-col items-center text-brand-heading hover:text-brand transition">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span id="nav-account-label" class="text-[11px] font-medium mt-0.5">Akun</span>
+          </button>
+
+          <button onclick="app.navigate('wishlist')" class="relative flex flex-col items-center text-brand-heading hover:text-brand transition">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+            <span class="hidden sm:inline text-[11px] font-medium mt-0.5">Wishlist</span>
+            <span id="wishlist-badge" class="absolute -top-1.5 -right-2 bg-brand text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+
+          <button onclick="app.openCart()" class="relative flex flex-col items-center text-brand-heading hover:text-brand transition">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span class="hidden sm:inline text-[11px] font-medium mt-0.5">Keranjang</span>
+            <span id="cart-badge" class="absolute -top-1.5 -right-2 bg-brand-coral text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Search Bar -->
+      <div class="md:hidden pb-3">
+        <div class="relative">
+          <input
+            id="search-input-mobile"
+            type="text"
+            placeholder="Cari produk favorit Anda..."
+            oninput="app.handleSearch(this.value)"
+            class="w-full h-10 pl-4 pr-10 rounded-full border border-brand-border bg-white text-sm focus:outline-none focus:border-brand transition"
+          />
+          <i data-lucide="search" class="w-4 h-4 text-brand-muted absolute right-3.5 top-3"></i>
+        </div>
+      </div>
+
+      <!-- Desktop Sub-Navbar -->
+      <nav class="hidden md:flex items-center gap-6 py-2.5 border-t border-brand-border/60 text-sm font-medium">
+        <button onclick="app.navigate('catalog')" class="bg-brand text-white px-4 py-1.5 rounded-full flex items-center gap-2 hover:bg-brand-dark transition">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Semua Kategori</span>
+        </button>
+        <button data-nav="home" onclick="app.navigate('home')" class="nav-link hover:text-brand transition">Beranda</button>
+        <button data-nav="catalog" onclick="app.navigate('catalog')" class="nav-link hover:text-brand transition">Katalog Produk</button>
+        <button data-nav="orders" onclick="app.navigate('orders')" class="nav-link hover:text-brand transition">Pesanan Saya</button>
+        <button data-nav="admin" onclick="app.navigate('admin')" class="nav-link hover:text-brand transition ml-auto flex items-center gap-1.5 text-brand-muted">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Panel Admin</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main id="app-content" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 min-h-[70vh]">
+    <!-- Dynamic Views Rendered Here -->
+  </main>
+
+  <!-- FOOTER (Desktop & Mobile) -->
+  <footer class="bg-brand text-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div class="md:col-span-1">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+            <span id="footer-store-name" class="font-serif font-bold text-2xl">ViVA</span>
+          </div>
+          <p class="text-white/75 text-sm leading-relaxed">
+            Toko online pilihan untuk produk berkualitas. Pesan mudah, cepat, dan aman langsung terhubung ke WhatsApp Admin.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-semibold text-sm uppercase tracking-wider text-brand-sage mb-3">Belanja</h4>
+          <ul class="space-y-2 text-sm text-white/80">
+            <li><button onclick="app.navigate('home')" class="hover:text-white">Beranda</button></li>
+            <li><button onclick="app.navigate('catalog')" class="hover:text-white">Semua Produk</button></li>
+            <li><button onclick="app.navigate('wishlist')" class="hover:text-white">Wishlist</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-semibold text-sm uppercase tracking-wider text-brand-sage mb-3">Layanan</h4>
+          <ul class="space-y-2 text-sm text-white/80">
+            <li><button onclick="app.navigate('orders')" class="hover:text-white">Cek Pesanan Saya</button></li>
+            <li><button onclick="app.navigate('account')" class="hover:text-white">Akun Pelanggan</button></li>
+            <li><button onclick="app.navigate('admin')" class="hover:text-white">Login Admin</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-semibold text-sm uppercase tracking-wider text-brand-sage mb-3">Bantuan WhatsApp</h4>
+          <p class="text-sm text-white/80 mb-3">Butuh bantuan pemesanan? Hubungi kami langsung.</p>
+          <a id="footer-wa-link" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-brand-sage text-brand font-semibold text-sm px-4 py-2 rounded-full hover:bg-white transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Chat Admin WA</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="border-t border-white/15 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-white/60 gap-2">
+        <span>&copy; 2026 <span id="footer-copy-name">ViVA Store</span>. Seluruh hak cipta dilindungi.</span>
+        <span>Ditenagai oleh Firebase &amp; WhatsApp Checkout</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-brand-border px-2 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+    <button onclick="app.navigate('home')" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-brand-muted px-3 py-1" data-nav="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Beranda</span>
+    </button>
+    <button onclick="app.navigate('catalog')" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-brand-muted px-3 py-1" data-nav="catalog">
+      <i data-lucide="layout-grid" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Katalog</span>
+    </button>
+    <button onclick="app.openCart()" class="relative flex flex-col items-center gap-0.5 text-brand px-3 py-1">
+      <div class="w-10 h-10 -mt-5 rounded-full bg-brand text-white flex items-center justify-center shadow-lg border-4 border-white">
+        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+      </div>
+      <span class="text-[10px] font-semibold">Keranjang</span>
+      <span id="cart-badge-mobile" class="absolute -top-5 right-1.5 bg-brand-coral text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+    </button>
+    <button onclick="app.navigate('account')" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-brand-muted px-3 py-1" data-nav="account">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Akun</span>
+    </button>
+    <button onclick="app.navigate('admin')" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-brand-muted px-3 py-1" data-nav="admin">
+      <i data-lucide="shield-check" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Admin</span>
+    </button>
+  </nav>
+
+  <!-- SLIDE-OVER CART DRAWER (CHECKOUT WHATSAPP) -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="app.closeCart()"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col fade-in">
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shopping-bag" class="w-5 h-5 text-brand"></i>
+          <h3 class="font-serif font-bold text-lg text-brand-heading">Keranjang Belanja</h3>
+        </div>
+        <button onclick="app.closeCart()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Checkout Form & WhatsApp Button -->
+      <div id="cart-checkout-footer" class="border-t border-brand-border p-5 bg-brand-cream/40 space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-brand-body">Total Belanja</span>
+          <span id="cart-total-price" class="font-bold text-lg text-brand">Rp 0</span>
+        </div>
+
+        <form onsubmit="app.checkoutWhatsApp(event)" class="space-y-2.5">
+          <input id="co-name" type="text" required placeholder="Nama Lengkap Penerima" class="w-full px-3.5 py-2 rounded-xl border border-brand-border bg-white text-sm focus:outline-none focus:border-brand" />
+          <input id="co-phone" type="tel" required placeholder="No. WhatsApp Aktif (mis: 0812...)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border bg-white text-sm focus:outline-none focus:border-brand" />
+          <textarea id="co-address" rows="2" required placeholder="Alamat Lengkap Pengiriman" class="w-full px-3.5 py-2 rounded-xl border border-brand-border bg-white text-sm focus:outline-none focus:border-brand"></textarea>
+          <input id="co-note" type="text" placeholder="Catatan pesanan (opsional)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border bg-white text-sm focus:outline-none focus:border-brand" />
+
+          <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-full flex items-center justify-center gap-2 shadow-md transition">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span>Checkout via WhatsApp</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL CONTAINER (For Admin Add/Edit Product) -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onclick="app.closeModal()"></div>
+    <div id="modal-content" class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 fade-in">
+      <!-- Dynamic Modal Form -->
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SCRIPT (ES MODULE + FIREBASE + STRICT DUAL MODE) -->
+  <script type="module">
+    // KONFIGURASI APLIKASI
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+    // PASTE FIREBASE CONFIG ANDA DI SINI
+    const firebaseConfig = {
+      apiKey: "AIzaSyAiUuxrKUR1SXNN-UPTsiRLbVRZrBSFDp4",
+  authDomain: "tokoonline-f0e3d.firebaseapp.com",
+  projectId: "tokoonline-f0e3d",
+  storageBucket: "tokoonline-f0e3d.firebasestorage.app",
+  messagingSenderId: "302270960836",
+  appId: "1:302270960836:web:b560f7030d392168b5a591"
+    };
+
+    // Import Firebase v10 SDK (Modular)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, setDoc, query, orderBy, where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // Register Dynamic Service Worker (PWA 1 File)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        self.addEventListener('install', e => self.skipWaiting());
+        self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', e => {});
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    // Utility Formatter
+    const formatRupiah = (num) => {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    };
+
+    const escapeHtml = (str = '') => {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    };
+
+    // Firebase Instances (diinisialisasi HANYA jika IS_PREVIEW === false)
+    let db = null;
+    let auth = null;
+
+    if (!IS_PREVIEW) {
+      const fbApp = initializeApp(firebaseConfig);
+      db = getFirestore(fbApp);
+      auth = getAuth(fbApp);
+    }
+
+    // STATE APLIKASI (In-memory)
+    const state = {
+      route: 'home',
+      searchQuery: '',
+      selectedCategory: 'all',
+      adminTab: 'products',
+      cart: [],
+      wishlist: [],
+      currentCustomer: null,
+      adminUser: null,
+      settings: {
+        storeName: 'ViVA',
+        whatsappNumber: '6281234567890',
+        announcementText: 'Gratis Ongkir Min. Rp150.000 • Garansi 30 Hari • Checkout Cepat via WhatsApp',
+        heroTitle: 'Elevate Your Everyday',
+        heroSubtitle: 'Temukan produk berkualitas untuk gaya hidup modern Anda. Pilih produk favorit dan pesan langsung melalui WhatsApp.'
+      },
+      categories: [],
+      products: [],
+      orders: [],
+      customers: []
+    };
+
+    // DATA DUMMY (HANYA DIMUAT JIKA IS_PREVIEW === true, MAKSIMAL 2 ITEM PER KOLEKSI KRUSIAL)
+    if (IS_PREVIEW) {
+      document.getElementById('preview-banner').classList.remove('hidden');
+
+      state.categories = [
+        { id: 'cat-1', name: 'Elektronik', icon: 'headphones', bgColor: '#EBF4F6', order: 1 },
+        { id: 'cat-2', name: 'Fashion', icon: 'shirt', bgColor: '#FCEEE9', order: 2 }
+      ];
+
+      state.products = [
+        {
+          id: 'prod-1',
+          name: 'Noise Cancelling Headphones Pro',
+          categoryId: 'cat-1',
+          price: 450000,
+          originalPrice: 560000,
+          discountPercent: 20,
+          stock: 12,
+          imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80',
+          rating: 4.9,
+          reviewCount: 124
+        },
+        {
+          id: 'prod-2',
+          name: 'Linen Casual Shirt Olive',
+          categoryId: 'cat-2',
+          price: 189000,
+          originalPrice: 250000,
+          discountPercent: 24,
+          stock: 20,
+          imageUrl: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80',
+          rating: 4.8,
+          reviewCount: 89
+        }
+      ];
+
+      state.customers = [
+        {
+          id: 'cust-1',
+          username: 'user',
+          password: '123',
+          fullName: 'Pelanggan Demo',
+          phone: '081234567890',
+          address: 'Jl. Merdeka No. 10, Bandung',
+          wishlist: ['prod-1']
+        }
+      ];
+
+      state.orders = [
+        {
+          id: 'ord-1',
+          orderCode: 'VIVA-202601',
+          customerName: 'Pelanggan Demo',
+          customerPhone: '081234567890',
+          customerAddress: 'Jl. Merdeka No. 10, Bandung',
+          note: 'Warna hitam ya',
+          items: [{ productId: 'prod-1', name: 'Noise Cancelling Headphones Pro', price: 450000, qty: 1 }],
+          totalAmount: 450000,
+          status: 'Menunggu Konfirmasi',
+          createdAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    // UI Toast Helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : (type === 'info' ? 'bg-brand' : 'bg-emerald-700');
+      el.className = `${bg} text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 pointer-events-auto fade-in`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // Sync Data dari Firestore (HANYA SAAT IS_PREVIEW === false)
+    async function loadFirestoreData() {
+      if (IS_PREVIEW || !db) return;
+      try {
+        // Load Settings
+        const settingsSnap = await getDoc(doc(db, 'settings', 'store_config'));
+        if (settingsSnap.exists()) {
+          state.settings = { ...state.settings, ...settingsSnap.data() };
+        }
+
+        // Load Categories
+        const catSnap = await getDocs(collection(db, 'categories'));
+        state.categories = catSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Load Products
+        const prodSnap = await getDocs(collection(db, 'products'));
+        state.products = prodSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Load Orders (Hanya jika Admin login atau pelanggan login)
+        if (state.adminUser) {
+          const ordSnap = await getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc')));
+          state.orders = ordSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        }
+      } catch (err) {
+        console.error('Gagal memuat data Firestore:', err);
+        showToast('Gagal terhubung ke database Firebase.', 'error');
+      }
+      applySettingsToChrome();
+      render();
+    }
+
+    // Update Nama Toko, Announcement & Link WA di Header/Footer
+    function applySettingsToChrome() {
+      document.getElementById('header-store-name').textContent = state.settings.storeName || 'ViVA';
+      document.getElementById('footer-store-name').textContent = state.settings.storeName || 'ViVA';
+      document.getElementById('footer-copy-name').textContent = (state.settings.storeName || 'ViVA') + ' Store';
+      document.getElementById('announcement-text').textContent = state.settings.announcementText || '';
+      const waClean = String(state.settings.whatsappNumber || '').replace(/\D/g, '');
+      document.getElementById('footer-wa-link').href = `https://wa.me/${waClean}?text=${encodeURIComponent('Halo Admin ' + state.settings.storeName + ', saya ingin bertanya tentang produk.')}`;
+      updateBadges();
+    }
+
+    function updateBadges() {
+      const totalCart = state.cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById('cart-badge').textContent = totalCart;
+      document.getElementById('cart-badge-mobile').textContent = totalCart;
+      document.getElementById('wishlist-badge').textContent = state.wishlist.length;
+      const accLabel = document.getElementById('nav-account-label');
+      if (accLabel) {
+        accLabel.textContent = state.currentCustomer ? state.currentCustomer.fullName.split(' ')[0] : 'Akun';
+      }
+    }
+
+    // COMPONENT: Product Card
+    function renderProductCard(p) {
+      const isWished = state.wishlist.includes(p.id);
+      const hasDiscount = Number(p.discountPercent) > 0;
+      return `
+        <div class="group bg-white rounded-2xl border border-brand-border p-3 flex flex-col hover:shadow-md transition-all duration-200 relative">
+          ${hasDiscount ? `<span class="absolute top-3 left-3 z-10 bg-brand-coral text-white text-[10px] font-bold px-2 py-0.5 rounded-full">-${p.discountPercent}%</span>` : ''}
+          <button onclick="app.toggleWishlist('${p.id}')" class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white/90 border border-brand-border flex items-center justify-center hover:scale-105 transition">
+            <i data-lucide="heart" class="w-3.5 h-3.5 ${isWished ? 'fill-brand-coral text-brand-coral' : 'text-brand-muted'}"></i>
+          </button>
+          <div class="aspect-square rounded-xl bg-brand-cream/40 overflow-hidden mb-3">
+            <img src="${escapeHtml(p.imageUrl || 'https://placehold.co/400x400?text=Produk')}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+          </div>
+          <h3 class="text-sm font-semibold text-brand-heading line-clamp-2 min-h-[2.5rem] leading-snug">${escapeHtml(p.name)}</h3>
+          <div class="flex items-center gap-1 mt-1.5 text-xs text-brand-muted">
+            <i data-lucide="star" class="w-3.5 h-3.5 fill-brand-gold text-brand-gold"></i>
+            <span class="font-medium text-brand-heading">${p.rating || 5.0}</span>
+            <span>(${p.reviewCount || 0})</span>
+          </div>
+          <div class="mt-auto pt-3 flex items-end justify-between gap-2">
+            <div>
+              <div class="text-sm sm:text-base font-bold text-brand">${formatRupiah(p.price)}</div>
+              ${Number(p.originalPrice) > Number(p.price) ? `<div class="text-[11px] text-brand-muted line-through">${formatRupiah(p.originalPrice)}</div>` : ''}
+            </div>
+            <button onclick="app.addToCart('${p.id}')" title="Tambah ke Keranjang" class="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark hover:scale-105 transition shrink-0 shadow-sm">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // VIEWS
+    function renderHome() {
+      const catHtml = state.categories.length
+        ? state.categories.map(c => `
+            <button onclick="app.filterCategory('${c.id}')" class="flex flex-col items-center gap-2 shrink-0 group focus:outline-none">
+              <div class="w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center border border-brand-border group-hover:border-brand transition shadow-sm" style="background-color: ${escapeHtml(c.bgColor || '#F3EFE6')}">
+                <i data-lucide="${escapeHtml(c.icon || 'tag')}" class="w-6 h-6 md:w-7 md:h-7 text-brand"></i>
+              </div>
+              <span class="text-xs font-medium text-brand-heading">${escapeHtml(c.name)}</span>
+            </button>
+          `).join('')
+        : `<p class="text-sm text-brand-muted">Belum ada kategori.</p>`;
+
+      const prodHtml = state.products.length
+        ? state.products.slice(0, 10).map(renderProductCard).join('')
+        : `<div class="col-span-full py-12 text-center bg-brand-cream/30 rounded-2xl border border-dashed border-brand-border">
+             <i data-lucide="package-open" class="w-10 h-10 text-brand-muted mx-auto mb-2"></i>
+             <p class="text-sm font-medium text-brand-heading">Belum ada produk tersedia.</p>
+             <p class="text-xs text-brand-muted mt-1">Admin dapat menambahkan produk melalui Panel Admin.</p>
+           </div>`;
+
+      return `
+        <div class="space-y-10 fade-in">
+          <!-- HERO BANNER -->
+          <section class="rounded-3xl bg-brand-cream overflow-hidden grid grid-cols-1 md:grid-cols-2 items-center border border-brand-border/60">
+            <div class="p-8 md:p-12 lg:p-16 space-y-5">
+              <span class="inline-block bg-brand/10 text-brand text-xs font-bold px-3 py-1 rounded-full tracking-wide uppercase">Koleksi Pilihan 2026</span>
+              <h1 class="font-serif text-4xl md:text-5xl font-bold text-brand-heading leading-tight">${escapeHtml(state.settings.heroTitle)}</h1>
+              <p class="text-sm md:text-base text-brand-body max-w-md leading-relaxed">${escapeHtml(state.settings.heroSubtitle)}</p>
+              <div class="flex flex-wrap gap-3 pt-2">
+                <button onclick="app.navigate('catalog')" class="bg-brand text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-brand-dark flex items-center gap-2 shadow-sm transition">
+                  <span>Belanja Sekarang</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 text-xs text-brand-body font-medium">
+                <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-brand"></i> Produk Original</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="tag" class="w-4 h-4 text-brand"></i> Harga Terbaik</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="message-circle" class="w-4 h-4 text-brand"></i> Order via WA</span>
+              </div>
+            </div>
+            <div class="relative h-64 md:h-full min-h-[300px] bg-brand-sage/40">
+              <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=80" alt="Hero Product" class="w-full h-full object-cover" />
+              <div class="absolute top-5 right-5 bg-brand text-white px-4 py-2 rounded-2xl shadow-lg text-center">
+                <div class="text-[10px] uppercase tracking-wider text-brand-sage">Promo</div>
+                <div class="font-serif font-bold text-xl leading-none">UP TO 40%</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CATEGORY STRIP -->
+          <section>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-serif text-xl md:text-2xl font-bold text-brand-heading">Kategori Pilihan</h2>
+              <button onclick="app.filterCategory('all')" class="text-xs font-semibold text-brand hover:underline flex items-center gap-1">
+                <span>Lihat Semua</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-5 md:gap-8 overflow-x-auto no-scrollbar pb-2">
+              ${catHtml}
+            </div>
+          </section>
+
+          <!-- TOP PICKS -->
+          <section>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-serif text-xl md:text-2xl font-bold text-brand-heading">Top Picks For You</h2>
+              <button onclick="app.navigate('catalog')" class="text-xs font-semibold text-brand hover:underline flex items-center gap-1">
+                <span>Semua Produk</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+              ${prodHtml}
+            </div>
+          </section>
+
+          <!-- SERVICE STRIP -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 bg-brand-cream/40 border border-brand-border rounded-2xl p-6">
+            <div class="flex items-center gap-3">
+              <i data-lucide="truck" class="w-6 h-6 text-brand shrink-0"></i>
+              <div><div class="text-sm font-bold">Pengiriman Cepat</div><div class="text-xs text-brand-muted">Seluruh Indonesia</div></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <i data-lucide="rotate-ccw" class="w-6 h-6 text-brand shrink-0"></i>
+              <div><div class="text-sm font-bold">Garansi Tukar</div><div class="text-xs text-brand-muted">30 hari pengembalian</div></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <i data-lucide="lock" class="w-6 h-6 text-brand shrink-0"></i>
+              <div><div class="text-sm font-bold">Transaksi Aman</div><div class="text-xs text-brand-muted">Konfirmasi via WA</div></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <i data-lucide="headphones" class="w-6 h-6 text-brand shrink-0"></i>
+              <div><div class="text-sm font-bold">CS Responsif</div><div class="text-xs text-brand-muted">Siap membantu Anda</div></div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderCatalog() {
+      const q = state.searchQuery.toLowerCase();
+      const filtered = state.products.filter(p => {
+        const matchCat = state.selectedCategory === 'all' || p.categoryId === state.selectedCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const chips = [
+        `<button onclick="app.filterCategory('all')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition border ${state.selectedCategory === 'all' ? 'bg-brand text-white border-brand' : 'bg-white text-brand-body border-brand-border hover:border-brand'}">Semua</button>`,
+        ...state.categories.map(c => `
+          <button onclick="app.filterCategory('${c.id}')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition border ${state.selectedCategory === c.id ? 'bg-brand text-white border-brand' : 'bg-white text-brand-body border-brand-border hover:border-brand'}">${escapeHtml(c.name)}</button>
+        `)
+      ].join('');
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 class="font-serif text-2xl md:text-3xl font-bold text-brand-heading">Katalog Produk</h1>
+              <p class="text-sm text-brand-muted">Menampilkan ${filtered.length} produk</p>
+            </div>
+            <div class="flex flex-wrap gap-2">${chips}</div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+            ${filtered.length ? filtered.map(renderProductCard).join('') : `<div class="col-span-full py-16 text-center text-brand-muted text-sm bg-brand-cream/30 rounded-2xl border border-dashed border-brand-border">Produk tidak ditemukan.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWishlist() {
+      const wished = state.products.filter(p => state.wishlist.includes(p.id));
+      return `
+        <div class="space-y-6 fade-in">
+          <h1 class="font-serif text-2xl md:text-3xl font-bold text-brand-heading">Wishlist Saya</h1>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+            ${wished.length ? wished.map(renderProductCard).join('') : `<div class="col-span-full py-16 text-center text-brand-muted text-sm bg-brand-cream/30 rounded-2xl border border-dashed border-brand-border">Belum ada produk di wishlist Anda.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOrders() {
+      const myOrders = state.currentCustomer
+        ? state.orders.filter(o => o.customerPhone === state.currentCustomer.phone || o.customerName === state.currentCustomer.fullName)
+        : state.orders;
+
+      return `
+        <div class="space-y-6 fade-in max-w-3xl mx-auto">
+          <h1 class="font-serif text-2xl md:text-3xl font-bold text-brand-heading">Riwayat Pesanan</h1>
+          ${myOrders.length ? myOrders.map(o => `
+            <div class="bg-white rounded-2xl border border-brand-border p-5 space-y-3 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
+                <div>
+                  <span class="font-bold text-brand text-sm">${escapeHtml(o.orderCode)}</span>
+                  <span class="text-xs text-brand-muted ml-2">${new Date(o.createdAt).toLocaleDateString('id-ID')}</span>
+                </div>
+                <span class="text-xs font-semibold px-3 py-1 rounded-full bg-brand-sage/60 text-brand">${escapeHtml(o.status)}</span>
+              </div>
+              <div class="space-y-1 text-sm text-brand-body">
+                ${(o.items || []).map(i => `<div class="flex justify-between"><span>${escapeHtml(i.name)} x${i.qty}</span><span class="font-medium">${formatRupiah(i.price * i.qty)}</span></div>`).join('')}
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-brand-border font-bold text-brand">
+                <span>Total</span>
+                <span>${formatRupiah(o.totalAmount)}</span>
+              </div>
+            </div>
+          `).join('') : `<div class="py-16 text-center text-brand-muted text-sm bg-brand-cream/30 rounded-2xl border border-dashed border-brand-border">Belum ada pesanan yang tercatat.</div>`}
+        </div>
+      `;
+    }
+
+    function renderAccount() {
+      if (state.currentCustomer) {
+        return `
+          <div class="max-w-lg mx-auto bg-white rounded-3xl border border-brand-border p-8 text-center space-y-4 shadow-sm fade-in">
+            <div class="w-16 h-16 rounded-full bg-brand-sage text-brand flex items-center justify-center mx-auto">
+              <i data-lucide="user-check" class="w-8 h-8"></i>
+            </div>
+            <h2 class="font-serif text-2xl font-bold">${escapeHtml(state.currentCustomer.fullName)}</h2>
+            <p class="text-sm text-brand-muted">@${escapeHtml(state.currentCustomer.username)} &bull; ${escapeHtml(state.currentCustomer.phone || '-')}</p>
+            <p class="text-sm text-brand-body bg-brand-cream/50 p-3 rounded-xl">${escapeHtml(state.currentCustomer.address || 'Alamat belum diisi')}</p>
+            <div class="flex justify-center gap-3 pt-2">
+              <button onclick="app.navigate('orders')" class="bg-brand text-white text-sm font-semibold px-5 py-2.5 rounded-full">Pesanan Saya</button>
+              <button onclick="app.logoutCustomer()" class="border border-red-200 text-red-600 text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-red-50">Keluar</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-md mx-auto bg-white rounded-3xl border border-brand-border p-6 md:p-8 shadow-sm fade-in space-y-5">
+          <div class="text-center">
+            <h1 class="font-serif text-2xl font-bold text-brand-heading">Akun Pelanggan</h1>
+            <p class="text-xs text-brand-muted mt-1">Masuk untuk menyimpan wishlist &amp; melihat riwayat pesanan.</p>
+          </div>
+          ${IS_PREVIEW ? `<div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-xl"><strong>Demo Preview:</strong> Username: <code>user</code> | Password: <code>123</code></div>` : ''}
+          <form onsubmit="app.loginCustomer(event)" class="space-y-3">
+            <input id="cust-username" type="text" required placeholder="Username / No. HP" class="w-full px-4 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+            <input id="cust-password" type="password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+            <button type="submit" class="w-full bg-brand text-white font-semibold py-2.5 rounded-full hover:bg-brand-dark transition">Masuk</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderAdmin() {
+      if (!state.adminUser) {
+        return `
+          <div class="max-w-md mx-auto bg-white rounded-3xl border border-brand-border p-6 md:p-8 shadow-sm fade-in space-y-5">
+            <div class="text-center">
+              <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+              </div>
+              <h1 class="font-serif text-2xl font-bold text-brand-heading">Login Admin</h1>
+              <p class="text-xs text-brand-muted mt-1">Autentikasi Firebase Email &amp; Password</p>
+            </div>
+            ${IS_PREVIEW ? `<div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-xl"><strong>Demo Preview:</strong> Klik tombol Masuk di bawah dengan email/password bebas.</div>` : ''}
+            <form onsubmit="app.loginAdmin(event)" class="space-y-3">
+              <input id="admin-email" type="email" required value="${IS_PREVIEW ? 'admin@viva.id' : ''}" placeholder="Email Admin" class="w-full px-4 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              <input id="admin-password" type="password" required value="${IS_PREVIEW ? '123456' : ''}" placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-brand-border text-sm focus:outline-none focus:border-brand" />
+              <button type="submit" class="w-full bg-brand text-white font-semibold py-2.5 rounded-full hover:bg-brand-dark transition">Masuk Panel Admin</button>
+            </form>
+          </div>
+        `;
+      }
+
+      const tabs = [
+        { id: 'products', label: 'Produk', icon: 'package' },
+        { id: 'orders', label: 'Pesanan WA', icon: 'shopping-bag' },
+        { id: 'settings', label: 'Pengaturan WA', icon: 'settings' }
+      ];
+
+      let tabContent = '';
+      if (state.adminTab === 'products') {
+        tabContent = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-lg">Daftar Produk (${state.products.length})</h3>
+              <button onclick="app.openProductModal()" class="bg-brand text-white text-xs font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 hover:bg-brand-dark transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Tambah Produk
+              </button>
+            </div>
+            <div class="overflow-x-auto bg-white rounded-2xl border border-brand-border">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-brand-cream/60 text-xs uppercase text-brand-body">
+                  <tr><th class="p-3">Produk</th><th class="p-3">Harga</th><th class="p-3">Stok</th><th class="p-3 text-right">Aksi</th></tr>
+                </thead>
+                <tbody class="divide-y divide-brand-border">
+                  ${state.products.map(p => `
+                    <tr>
+                      <td class="p-3 font-medium">${escapeHtml(p.name)}</td>
+                      <td class="p-3">${formatRupiah(p.price)}</td>
+                      <td class="p-3">${p.stock}</td>
+                      <td class="p-3 text-right space-x-2">
+                        <button onclick="app.deleteProduct('${p.id}')" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTab === 'orders') {
+        tabContent = `
+          <div class="space-y-4">
+            <h3 class="font-bold text-lg">Pesanan Masuk via WhatsApp (${state.orders.length})</h3>
+            <div class="space-y-3">
+              ${state.orders.map(o => `
+                <div class="bg-white p-4 rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="font-bold text-brand text-sm">${escapeHtml(o.orderCode)} &bull; ${escapeHtml(o.customerName)} (${escapeHtml(o.customerPhone)})</div>
+                    <div class="text-xs text-brand-muted">${escapeHtml(o.customerAddress)} &bull; Total: <strong>${formatRupiah(o.totalAmount)}</strong></div>
+                  </div>
+                  <select onchange="app.updateOrderStatus('${o.id}', this.value)" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-brand-border bg-brand-cream/40">
+                    ${['Menunggu Konfirmasi', 'Diproses', 'Selesai'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('') || '<p class="text-sm text-brand-muted">Belum ada pesanan masuk.</p>'}
+            </div>
+          </div>
+        `;
+      } else {
+        tabContent = `
+          <form onsubmit="app.saveSettings(event)" class="bg-white p-6 rounded-2xl border border-brand-border space-y-4 max-w-xl">
+            <h3 class="font-bold text-lg">Pengaturan Toko &amp; WhatsApp</h3>
+            <div>
+              <label class="text-xs font-semibold text-brand-body">Nama Toko</label>
+              <input id="set-store-name" type="text" required value="${escapeHtml(state.settings.storeName)}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-brand-body">Nomor WhatsApp Admin (Awali kode negara, mis: 62812...)</label>
+              <input id="set-wa" type="text" required value="${escapeHtml(state.settings.whatsappNumber)}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-brand-body">Teks Pengumuman Atas</label>
+              <input id="set-announcement" type="text" value="${escapeHtml(state.settings.announcementText)}" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            </div>
+            <button type="submit" class="bg-brand text-white text-sm font-semibold px-6 py-2.5 rounded-full hover:bg-brand-dark transition">Simpan Pengaturan</button>
+          </form>
+        `;
+      }
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-4 bg-brand-cream/50 p-5 rounded-3xl border border-brand-border">
+            <div>
+              <h1 class="font-serif text-2xl font-bold text-brand-heading">Panel Admin</h1>
+              <p class="text-xs text-brand-muted">Login sebagai: ${escapeHtml(state.adminUser.email)}</p>
+            </div>
+            <button onclick="app.logoutAdmin()" class="text-xs font-semibold text-red-600 border border-red-200 bg-white px-4 py-2 rounded-full hover:bg-red-50">Logout Admin</button>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            ${tabs.map(t => `
+              <button onclick="app.setAdminTab('${t.id}')" class="px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition ${state.adminTab === t.id ? 'bg-brand text-white' : 'bg-white border border-brand-border text-brand-body'}">
+                <i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${tabContent}
+        </div>
+      `;
+    }
+
+    // MAIN RENDERER
+    function render() {
+      const container = document.getElementById('app-content');
+      if (state.route === 'home') container.innerHTML = renderHome();
+      else if (state.route === 'catalog') container.innerHTML = renderCatalog();
+      else if (state.route === 'wishlist') container.innerHTML = renderWishlist();
+      else if (state.route === 'orders') container.innerHTML = renderOrders();
+      else if (state.route === 'account') container.innerHTML = renderAccount();
+      else if (state.route === 'admin') container.innerHTML = renderAdmin();
+
+      // Highlight active nav
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        if (el.dataset.nav === state.route) {
+          el.classList.add('text-brand', 'font-bold');
+          el.classList.remove('text-brand-muted');
+        } else {
+          el.classList.remove('text-brand', 'font-bold');
+        }
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // RENDER CART DRAWER
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const totalEl = document.getElementById('cart-total-price');
+      const footer = document.getElementById('cart-checkout-footer');
+
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="py-16 text-center text-brand-muted text-sm"><i data-lucide="shopping-cart" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>Keranjang belanja Anda masih kosong.</div>`;
+        totalEl.textContent = formatRupiah(0);
+        footer.classList.add('opacity-50', 'pointer-events-none');
+      } else {
+        footer.classList.remove('opacity-50', 'pointer-events-none');
+        let total = 0;
+        container.innerHTML = state.cart.map(item => {
+          total += item.price * item.qty;
+          return `
+            <div class="flex gap-3 border-b border-brand-border pb-3">
+              <img src="${escapeHtml(item.imageUrl || 'https://placehold.co/100x100')}" class="w-16 h-16 rounded-xl object-cover bg-brand-cream/40 shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-semibold text-brand-heading truncate">${escapeHtml(item.name)}</div>
+                <div class="text-xs font-bold text-brand mt-0.5">${formatRupiah(item.price)}</div>
+                <div class="flex items-center justify-between mt-2">
+                  <div class="flex items-center border border-brand-border rounded-full">
+                    <button onclick="app.updateCartQty('${item.productId}', -1)" class="w-6 h-6 flex items-center justify-center text-sm">-</button>
+                    <span class="px-2 text-xs font-bold">${item.qty}</span>
+                    <button onclick="app.updateCartQty('${item.productId}', 1)" class="w-6 h-6 flex items-center justify-center text-sm">+</button>
+                  </div>
+                  <button onclick="app.removeFromCart('${item.productId}')" class="text-xs text-red-500 hover:underline">Hapus</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        totalEl.textContent = formatRupiah(total);
+      }
+
+      if (state.currentCustomer) {
+        document.getElementById('co-name').value = state.currentCustomer.fullName || '';
+        document.getElementById('co-phone').value = state.currentCustomer.phone || '';
+        document.getElementById('co-address').value = state.currentCustomer.address || '';
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // GLOBAL APP CONTROLLER
+    window.app = {
+      navigate(route) {
+        state.route = route;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      },
+      handleSearch(val) {
+        state.searchQuery = val;
+        if (state.route !== 'catalog') state.route = 'catalog';
+        render();
+      },
+      filterCategory(catId) {
+        state.selectedCategory = catId;
+        state.route = 'catalog';
+        render();
+      },
+      addToCart(productId) {
+        const prod = state.products.find(p => p.id === productId);
+        if (!prod) return;
+        const existing = state.cart.find(i => i.productId === productId);
+        if (existing) existing.qty += 1;
+        else state.cart.push({ productId: prod.id, name: prod.name, price: Number(prod.price), imageUrl: prod.imageUrl, qty: 1 });
+        updateBadges();
+        showToast(`${prod.name} ditambahkan ke keranjang.`);
+      },
+      updateCartQty(productId, delta) {
+        const item = state.cart.find(i => i.productId === productId);
+        if (!item) return;
+        item.qty += delta;
+        if (item.qty <= 0) state.cart = state.cart.filter(i => i.productId !== productId);
+        updateBadges();
+        renderCart();
+      },
+      removeFromCart(productId) {
+        state.cart = state.cart.filter(i => i.productId !== productId);
+        updateBadges();
+        renderCart();
+      },
+      openCart() {
+        document.getElementById('cart-drawer').classList.remove('hidden');
+        renderCart();
+      },
+      closeCart() {
+        document.getElementById('cart-drawer').classList.add('hidden');
+      },
+      toggleWishlist(productId) {
+        if (state.wishlist.includes(productId)) {
+          state.wishlist = state.wishlist.filter(id => id !== productId);
+          showToast('Dihapus dari wishlist.', 'info');
+        } else {
+          state.wishlist.push(productId);
+          showToast('Ditambahkan ke wishlist.');
+        }
+        updateBadges();
+        render();
+      },
+      async checkoutWhatsApp(e) {
+        e.preventDefault();
+        if (!state.cart.length) return;
+        const name = document.getElementById('co-name').value.trim();
+        const phone = document.getElementById('co-phone').value.trim();
+        const address = document.getElementById('co-address').value.trim();
+        const note = document.getElementById('co-note').value.trim();
+        const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const orderCode = 'ORD-' + Date.now().toString().slice(-6);
+
+        const orderData = {
+          orderCode,
+          customerName: name,
+          customerPhone: phone,
+          customerAddress: address,
+          note,
+          items: state.cart.map(({ productId, name, price, qty }) => ({ productId, name, price, qty })),
+          totalAmount: total,
+          status: 'Menunggu Konfirmasi',
+          createdAt: new Date().toISOString()
+        };
+
+        if (IS_PREVIEW) {
+          state.orders.unshift({ id: 'ord-' + Date.now(), ...orderData });
+        } else if (db) {
+          try {
+            await addDoc(collection(db, 'orders'), orderData);
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        // Format pesan WhatsApp rapi
+        const itemsText = state.cart.map((i, idx) => `${idx + 1}. ${i.name} (${i.qty}x) = ${formatRupiah(i.price * i.qty)}`).join('\n');
+        const message =
+          `Halo Admin *${state.settings.storeName}*, saya ingin memesan:\n\n` +
+          `*Kode Pesanan:* ${orderCode}\n` +
+          `*Daftar Barang:*\n${itemsText}\n\n` +
+          `*Total Belanja:* ${formatRupiah(total)}\n\n` +
+          `*Data Pengiriman:*\n` +
+          `Nama: ${name}\n` +
+          `No. WA: ${phone}\n` +
+          `Alamat: ${address}\n` +
+          (note ? `Catatan: ${note}\n` : '');
+
+        const waNumber = String(state.settings.whatsappNumber || '').replace(/\D/g, '');
+        const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+
+        state.cart = [];
+        updateBadges();
+        this.closeCart();
+        showToast('Pesanan dibuat! Mengarahkan ke WhatsApp...');
+        window.open(waUrl, '_blank', 'noopener');
+      },
+      async loginCustomer(e) {
+        e.preventDefault();
+        const u = document.getElementById('cust-username').value.trim();
+        const p = document.getElementById('cust-password').value.trim();
+        if (IS_PREVIEW) {
+          const found = state.customers.find(c => c.username === u && c.password === p);
+          if (found) {
+            state.currentCustomer = found;
+            state.wishlist = [...(found.wishlist || [])];
+            showToast('Login berhasil!');
+            updateBadges();
+            render();
+          } else {
+            showToast('Username atau password salah.', 'error');
+          }
+        } else {
+          try {
+            const q = query(collection(db, 'customers'), where('username', '==', u), where('password', '==', p));
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+              const d = snap.docs[0];
+              state.currentCustomer = { id: d.id, ...d.data() };
+              state.wishlist = state.currentCustomer.wishlist || [];
+              showToast('Login berhasil!');
+              updateBadges();
+              render();
+            } else {
+              showToast('Akun pelanggan tidak ditemukan.', 'error');
+            }
+          } catch (err) {
+            showToast('Gagal login pelanggan.', 'error');
+          }
+        }
+      },
+      logoutCustomer() {
+        state.currentCustomer = null;
+        updateBadges();
+        render();
+        showToast('Berhasil keluar.', 'info');
+      },
+      async loginAdmin(e) {
+        e.preventDefault();
+        const email = document.getElementById('admin-email').value.trim();
+        const pass = document.getElementById('admin-password').value.trim();
+        if (IS_PREVIEW) {
+          state.adminUser = { email };
+          showToast('Login Admin (Preview) berhasil!');
+          render();
+        } else {
+          try {
+            const cred = await signInWithEmailAndPassword(auth, email, pass);
+            state.adminUser = cred.user;
+            showToast('Login Admin berhasil!');
+            await loadFirestoreData();
+          } catch (err) {
+            showToast('Email atau password Admin salah.', 'error');
+          }
+        }
+      },
+      async logoutAdmin() {
+        if (!IS_PREVIEW && auth) await signOut(auth);
+        state.adminUser = null;
+        render();
+        showToast('Logout Admin berhasil.', 'info');
+      },
+      setAdminTab(tab) {
+        state.adminTab = tab;
+        render();
+      },
+      openProductModal() {
+        const modal = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+        content.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-serif text-xl font-bold">Tambah Produk Baru</h3>
+            <button onclick="app.closeModal()" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form onsubmit="app.saveProduct(event)" class="space-y-3">
+            <input id="p-name" required placeholder="Nama Produk" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            <div class="grid grid-cols-2 gap-3">
+              <input id="p-price" type="number" required placeholder="Harga Promo (Rp)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+              <input id="p-orig" type="number" placeholder="Harga Coret (Rp)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <input id="p-stock" type="number" required value="10" placeholder="Stok" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+              <select id="p-cat" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm">
+                ${state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <input id="p-img" type="url" required placeholder="URL Gambar Produk (https://...)" class="w-full px-3.5 py-2 rounded-xl border border-brand-border text-sm" />
+            <button type="submit" class="w-full bg-brand text-white font-semibold py-2.5 rounded-full hover:bg-brand-dark">Simpan Produk</button>
+          </form>
+        `;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      },
+      closeModal() {
+        const modal = document.getElementById('modal-overlay');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      },
+      async saveProduct(e) {
+        e.preventDefault();
+        const price = Number(document.getElementById('p-price').value);
+        const originalPrice = Number(document.getElementById('p-orig').value || price);
+        const discountPercent = originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
+        const newProd = {
+          name: document.getElementById('p-name').value.trim(),
+          price,
+          originalPrice,
+          discountPercent,
+          stock: Number(document.getElementById('p-stock').value),
+          categoryId: document.getElementById('p-cat').value || '',
+          imageUrl: document.getElementById('p-img').value.trim(),
+          rating: 5.0,
+          reviewCount: 0,
+          createdAt: new Date().toISOString()
+        };
+
+        if (IS_PREVIEW) {
+          state.products.unshift({ id: 'prod-' + Date.now(), ...newProd });
+        } else {
+          const ref = await addDoc(collection(db, 'products'), newProd);
+          state.products.unshift({ id: ref.id, ...newProd });
+        }
+        this.closeModal();
+        showToast('Produk berhasil ditambahkan!');
+        render();
+      },
+      async deleteProduct(id) {
+        if (IS_PREVIEW) {
+          state.products = state.products.filter(p => p.id !== id);
+        } else {
+          await deleteDoc(doc(db, 'products', id));
+          state.products = state.products.filter(p => p.id !== id);
+        }
+        showToast('Produk dihapus.', 'info');
+        render();
+      },
+      async updateOrderStatus(id, status) {
+        const ord = state.orders.find(o => o.id === id);
+        if (ord) ord.status = status;
+        if (!IS_PREVIEW && db) {
+          await updateDoc(doc(db, 'orders', id), { status });
+        }
+        showToast('Status pesanan diperbarui.');
+      },
+      async saveSettings(e) {
+        e.preventDefault();
+        state.settings.storeName = document.getElementById('set-store-name').value.trim();
+        state.settings.whatsappNumber = document.getElementById('set-wa').value.trim();
+        state.settings.announcementText = document.getElementById('set-announcement').value.trim();
+        if (!IS_PREVIEW && db) {
+          await setDoc(doc(db, 'settings', 'store_config'), state.settings, { merge: true });
+        }
+        applySettingsToChrome();
+        showToast('Pengaturan toko disimpan!');
+      }
+    };
+
+    // BOOTSTRAP
+    applySettingsToChrome();
+    render();
+    if (!IS_PREVIEW && auth) {
+      onAuthStateChanged(auth, (user) => {
+        state.adminUser = user;
+        loadFirestoreData();
+      });
+    }
+  </script>
+</body>
+</html>
